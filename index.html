@@ -98,9 +98,9 @@
     <!-- リアルタイム解説バナー -->
     <section aria-label="リアルタイム解説" class="bg-white border-l-4 border-blue-600 rounded-xl shadow-sm p-3.5 sm:p-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="phaseBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800">
+        <div class="space-y-1.5 min-w-0 flex-1">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <span id="phaseBadge" class="inline-flex items-center justify-center w-full sm:w-[270px] h-7 shrink-0 px-2.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800 whitespace-nowrap overflow-hidden text-ellipsis">
               状態判定中...
             </span>
             <span id="commentTitle" class="text-sm sm:text-base font-bold text-slate-900"></span>
@@ -474,7 +474,7 @@
         }
 
         dom.phaseBadge.textContent = badgeText;
-        dom.phaseBadge.className = `inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold ${badgeClass}`;
+        dom.phaseBadge.className = `inline-flex items-center justify-center w-full sm:w-[270px] h-7 shrink-0 px-2.5 rounded-md text-xs font-bold whitespace-nowrap overflow-hidden text-ellipsis ${badgeClass}`;
         dom.commentTitle.textContent = title;
         dom.commentBody.textContent = `${body}（位相 θ = ωt = ${deg.toFixed(0)}°）`;
       }
@@ -809,12 +809,11 @@
         ctx.fillText('+x 向き →', width - 20, railY + ballRadius + 20);
 
         // --- ベクトル描画（変位 x、速度 v、加速度 a） ---
-        // スケーリング：見やすさと比較しやすさを両立
-        const dispScale = pxPerMeter; // 1m = pxPerMeter px
+        const dispScale = pxPerMeter;
         const velScale = Math.min(24, maxHalfSpan / Math.max(1.0, state.A * state.omega));
         const accScale = Math.min(14, maxHalfSpan / Math.max(1.0, state.A * state.omega * state.omega));
 
-        // 1) 変位ベクトル x（レール下の青矢印：x=0 から現在位置 x へ）
+        // 1) 変位ベクトル x
         if (state.showX) {
           const yVecX = railY + ballRadius + 36;
           const targetX = centerX + phys.x * dispScale;
@@ -826,7 +825,7 @@
           ctx.fillText(`x=${phys.x >= 0 ? '+' : '−'}${Math.abs(phys.x).toFixed(2)}`, labelPosX, yVecX + 14);
         }
 
-        // 2) 速度ベクトル v（質点の上段の緑矢印）
+        // 2) 速度ベクトル v
         if (state.showV) {
           const yVecV = railY - ballRadius - 22;
           const endVX = ballX + phys.v * velScale;
@@ -837,7 +836,7 @@
           ctx.fillText(`v=${phys.v >= 0 ? '+' : '−'}${Math.abs(phys.v).toFixed(2)}`, ballX, yVecV - 8);
         }
 
-        // 3) 加速度ベクトル a（質点のさらに上段の赤矢印）
+        // 3) 加速度ベクトル a
         if (state.showA) {
           const yVecA = railY - ballRadius - 48;
           const endAX = ballX + phys.a * accScale;
@@ -878,11 +877,6 @@
       }
 
       // --- 3. x-t / v-t / a-t グラフ描画 ---
-      /**
-       * 時間ウィンドウ設計：
-       * 横軸には現在の周期 T に応じた 2.5 周期分の時間幅を表示する。
-       * t が表示幅を超える場合は、現在時刻 t が右端から少し手前に来るようスクロールウィンドウを動かす。
-       */
       function drawSingleGraph(canvas, phys, opts) {
         const { ctx, width, height } = prepareCanvas(canvas);
         ctx.clearRect(0, 0, width, height);
@@ -901,7 +895,6 @@
         const tEnd = Math.max(windowDuration, phys.t);
         const tStart = tEnd - windowDuration;
 
-        // 縦軸スケール（振幅 A や角振動数 ω が変わっても見やすく自動調整しつつ基準を保つ）
         const yMax = Math.max(0.5, opts.maxScale);
 
         const xToPx = (tVal) => padLeft + ((tVal - tStart) / windowDuration) * plotW;
@@ -942,7 +935,7 @@
         ctx.fillText('0', padLeft - 5, midY);
         ctx.fillText(`−${yMax.toFixed(1)}`, padLeft - 5, yToPx(-yMax));
 
-        // 横軸ラベル（開始・終了時刻と単位）
+        // 横軸ラベル
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(`${tStart.toFixed(1)}s`, padLeft, padTop + plotH + 5);
@@ -1000,7 +993,6 @@
         const A = state.A;
         const w = state.omega;
 
-        // x-t グラフ（最大振幅 2.0m 基準、ただし A が大きければ合わせる）
         drawSingleGraph(dom.graphX, phys, {
           color: '#2563eb',
           maxScale: Math.max(2.0, A),
@@ -1008,7 +1000,6 @@
           currentVal: phys.x
         });
 
-        // v-t グラフ（最大速度 A*ω）
         drawSingleGraph(dom.graphV, phys, {
           color: '#059669',
           maxScale: Math.max(4.0, A * w),
@@ -1016,7 +1007,6 @@
           currentVal: phys.v
         });
 
-        // a-t グラフ（最大加速度 A*ω^2）
         drawSingleGraph(dom.graphA, phys, {
           color: '#e11d48',
           maxScale: Math.max(8.0, A * w * w),
@@ -1055,7 +1045,6 @@
       function animate(nowMs) {
         if (state.isPlaying) {
           if (state.lastFrameMs !== null) {
-            // フレーム間の経過秒数（極端なタブ切替復帰時の跳ね防止に上限0.1sを設定）
             const elapsedSec = Math.min(0.1, (nowMs - state.lastFrameMs) / 1000);
             state.t += elapsedSec * state.timeScale;
           }
@@ -1089,7 +1078,6 @@
       });
 
       dom.btnClearTrail.addEventListener('click', () => {
-        // 現在時刻を基準に再描画（0からやり直したい場合はリセットを利用）
         render();
       });
 
